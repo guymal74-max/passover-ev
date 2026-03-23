@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>ניהול אירוח פסח ☁️</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:#faf6ee;--surface:#fff;--surface2:#f5f0e6;--border:#e2d9c4;
+      --text:#2a1f0e;--text-muted:#7a6a50;
+      --gold:#c9921a;--gold-dark:#8a6110;--gold-light:#f5d97a;
+      --wine:#7b1f3a;--wine-light:#c45a78;
+      --accent:#01696f;--accent-light:#e0f4f4;
+      --danger:#a12c2c;--green:#1a7a3a;
+      --shadow:0 2px 12px rgba(42,31,14,.10);--radius:12px;
+    }
+    [data-theme="dark"]{
+      --bg:#1a1208;--surface:#261c0a;--surface2:#332510;--border:#4a3820;
+      --text:#f0e8d4;--text-muted:#a89270;
+      --gold:#e0a830;--gold-dark:#f5d060;--wine:#c06080;--wine-light:#e090a8;
+      --accent:#20b8be;--accent-light:#0a3a3c;
+      --shadow:0 2px 16px rgba(0,0,0,.40);
+    }
+    *{box-sizing:border-box;}
+    body{font-family:'Rubik',sans-serif;margin:0;padding:0;background:var(--bg);color:var(--text);line-height:1.6;transition:background .3s,color .3s;}
+
+    /* SETUP OVERLAY */
+    #setupOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;align-items:center;justify-content:center;}
+    #setupOverlay.show{display:flex;}
+    .setup-box{background:var(--surface);border-radius:16px;padding:1.75rem;max-width:540px;width:92%;border:2px solid var(--gold);}
+    .setup-box h2{color:var(--wine);margin:0 0 .5rem;font-size:1.25rem;}
+    [data-theme="dark"] .setup-box h2{color:var(--wine-light);}
+    .setup-step{background:var(--surface2);border-radius:8px;padding:.65rem .9rem;margin-bottom:.5rem;font-size:.85rem;border-right:3px solid var(--gold);}
+    .setup-step strong{color:var(--gold);}
+    .setup-step a{color:var(--accent);}
+    .setup-code{display:block;background:#111;color:#7fdc7f;padding:.5rem .75rem;border-radius:6px;margin:.35rem 0;font:0.78rem monospace;white-space:pre;}
+    .setup-note{font-size:.78rem;color:var(--text-muted);margin:.75rem 0;}
+
+    /* HEADER */
+    header{background:linear-gradient(135deg,#7b1f3a 0%,#3d0f1e 60%,#1a0a05 100%);color:#f5e8c0;padding:1rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.3);}
+    .header-logo{display:flex;align-items:center;gap:.75rem;}
+    .header-logo .emoji{font-size:2rem;}
+    .header-title h1{margin:0;font-size:1.4rem;font-weight:800;color:#f5e8c0;}
+    .header-title p{margin:0;font-size:.76rem;color:#d4b87a;}
+    .header-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;}
+
+    /* SYNC BADGE */
+    .sync-badge{display:flex;align-items:center;gap:.35rem;padding:.3rem .75rem;border-radius:50px;font-size:.76rem;font-weight:600;transition:all .3s;}
+    .sync-badge.local{background:rgba(255,200,0,.12);color:#f5d060;border:1px solid rgba(255,200,0,.3);}
+    .sync-badge.live{background:rgba(30,180,80,.13);color:#5de89a;border:1px solid rgba(30,180,80,.3);}
+    .sync-badge.error{background:rgba(220,50,50,.13);color:#ff8080;border:1px solid rgba(220,50,50,.3);}
+    .sync-dot{width:.5rem;height:.5rem;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+    /* SHARE BAR */
+    .share-bar{background:linear-gradient(90deg,var(--gold-dark),var(--wine));color:#fdf3d0;padding:.5rem 1.5rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.82rem;}
+    .share-bar strong{font-size:.86rem;}
+    .share-input{flex:1;min-width:180px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:6px;color:#fdf3d0;font:.8rem 'Rubik',sans-serif;padding:.3rem .6rem;}
+
+    /* COUNTDOWN */
+    .countdown-bar{background:var(--surface2);border-bottom:1px solid var(--border);color:var(--text-muted);text-align:center;padding:.4rem 1rem;font-size:.82rem;font-weight:600;}
+    .countdown-bar span{color:var(--wine);font-weight:800;}
+    [data-theme="dark"] .countdown-bar span{color:var(--wine-light);}
+
+    /* TABS */
+    .tabs{display:flex;background:var(--surface);border-bottom:2px solid var(--border);padding:0 1.5rem;overflow-x:auto;scrollbar-width:none;}
+    .tabs::-webkit-scrollbar{display:none;}
+    .tab-btn{background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;padding:.85rem 1.05rem;font:600 .88rem 'Rubik',sans-serif;color:var(--text-muted);cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s;}
+    .tab-btn:hover{color:var(--gold);}
+    .tab-btn.active{color:var(--gold);border-bottom-color:var(--gold);}
+
+    main{max-width:1100px;margin:0 auto;padding:1.5rem 1.5rem 4rem;}
+    .tab-panel{display:none;}
+    .tab-panel.active{display:block;}
+
+    /* CARD */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:1.25rem;box-shadow:var(--shadow);}
+    .card-title{font-size:1rem;font-weight:700;color:var(--wine);margin:0 0 1rem;display:flex;align-items:center;gap:.5rem;}
+    [data-theme="dark"] .card-title{color:var(--wine-light);}
+
+    /* FORM */
+    .form-row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-bottom:1rem;}
+    .form-group{display:flex;flex-direction:column;gap:.3rem;}
+    .form-group label{font-size:.78rem;font-weight:600;color:var(--text-muted);}
+    input[type="text"],input[type="number"],input[type="date"],textarea,select{font:.9rem 'Rubik',sans-serif;padding:.55rem .8rem;border:1.5px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);transition:border-color .2s,box-shadow .2s;}
+    input:focus,textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,146,26,.15);}
+    input[type="number"]{width:7rem;}
+    textarea{resize:vertical;min-height:2.5rem;width:100%;}
+
+    /* BUTTONS */
+    .btn{font:600 .85rem 'Rubik',sans-serif;padding:.55rem 1.1rem;border-radius:8px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;transition:transform .1s,opacity .2s;white-space:nowrap;text-decoration:none;}
+    .btn:active{transform:scale(.97);}
+    .btn-primary{background:var(--gold);color:#fff;}
+    .btn-primary:hover{background:var(--gold-dark);}
+    .btn-secondary{background:var(--surface2);color:var(--text);border:1.5px solid var(--border);}
+    .btn-secondary:hover{border-color:var(--gold);color:var(--gold);}
+    .btn-danger{background:var(--danger);color:#fff;}
+    .btn-wine{background:var(--wine);color:#fdf3d0;}
+    .btn-whatsapp{background:#25d366;color:#fff;}
+    .btn-whatsapp:hover{background:#128c3e;}
+    .btn-sm{font-size:.78rem;padding:.35rem .7rem;}
+    .btn-ghost{background:rgba(255,255,255,.12);color:#fdf3d0;border:1px solid rgba(255,255,255,.2);}
+    .btn-ghost:hover{background:rgba(255,255,255,.22);}
+    .btn-icon{background:none;border:none;cursor:pointer;font-size:1rem;padding:.3rem;border-radius:6px;color:var(--text-muted);transition:color .2s,background .2s;}
+    .btn-icon:hover{color:var(--danger);background:rgba(161,44,44,.1);}
+
+    /* TABLES */
+    .table-wrap{overflow-x:auto;margin-top:.75rem;}
+    table{border-collapse:collapse;width:100%;font-size:.88rem;}
+    thead th{background:var(--surface2);color:var(--text-muted);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;padding:.6rem .8rem;border-bottom:2px solid var(--border);text-align:right;}
+    tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+    tbody tr:hover{background:var(--surface2);}
+    tbody td{padding:.65rem .8rem;text-align:right;}
+
+    /* CHIPS */
+    .summary-row{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem;}
+    .chip{padding:.5rem 1rem;border-radius:50px;font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:.4rem;}
+    .chip-gold{background:rgba(201,146,26,.12);color:var(--gold);border:1.5px solid rgba(201,146,26,.3);}
+    .chip-wine{background:rgba(123,31,58,.1);color:var(--wine);border:1.5px solid rgba(123,31,58,.2);}
+    [data-theme="dark"] .chip-wine{color:var(--wine-light);}
+    .chip-teal{background:var(--accent-light);color:var(--accent);border:1.5px solid rgba(1,105,111,.2);}
+
+    /* CHECKLIST */
+    .checklist-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:8px;margin-bottom:.35rem;background:var(--surface2);border:1px solid var(--border);}
+    .checklist-item.done{opacity:.5;}
+    .checklist-item input[type="checkbox"]{width:1.1rem;height:1.1rem;accent-color:var(--gold);cursor:pointer;flex-shrink:0;}
+    .checklist-item .cl-name{flex:1;border:none;background:transparent;padding:0;font:.9rem 'Rubik',sans-serif;color:var(--text);}
+    .checklist-item .cl-name:focus{outline:none;}
+    .checklist-qty{font-size:.78rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:.2rem .5rem;min-width:6rem;font-family:'Rubik',sans-serif;color:var(--text);}
+    .checklist-qty:focus{outline:none;border-color:var(--gold);}
+    .progress-wrap{height:6px;background:var(--border);border-radius:3px;margin-bottom:.75rem;overflow:hidden;}
+    .progress-bar{height:100%;background:linear-gradient(90deg,var(--gold),var(--wine));border-radius:3px;transition:width .4s;}
+
+    /* FAMILY CARDS */
+    .family-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:.75rem;transition:border-color .2s;}
+    .family-card:hover{border-color:var(--gold);}
+    .family-name-badge{font-weight:700;font-size:1rem;color:var(--wine);}
+    [data-theme="dark"] .family-name-badge{color:var(--wine-light);}
+    .family-meta{font-size:.8rem;color:var(--text-muted);}
+    .menu-tags{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0;}
+    .menu-tag{background:rgba(201,146,26,.12);color:var(--gold-dark);border:1px solid rgba(201,146,26,.25);border-radius:50px;padding:.2rem .65rem;font-size:.78rem;font-weight:500;display:flex;align-items:center;gap:.3rem;}
+    [data-theme="dark"] .menu-tag{color:var(--gold);}
+    .menu-tag-del{background:none;border:none;cursor:pointer;color:inherit;font-size:.75rem;padding:0;opacity:.6;}
+    .menu-tag-del:hover{opacity:1;}
+
+    /* MSG BOX */
+    .msg-box{margin-bottom:.75rem;padding:.9rem;background:var(--surface2);border-radius:10px;border:1px solid var(--border);}
+    .msg-box-header{font-weight:700;margin-bottom:.5rem;}
+    .msg-pre{white-space:pre-wrap;font:.82rem 'Rubik',sans-serif;color:var(--text-muted);margin:0 0 .6rem;direction:rtl;}
+    .msg-actions{display:flex;gap:.5rem;flex-wrap:wrap;}
+
+    /* TOAST */
+    #toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(100px);background:#1a1208;color:#f5e8c0;padding:.7rem 1.5rem;border-radius:50px;font-size:.88rem;font-weight:500;box-shadow:0 4px 20px rgba(0,0,0,.3);transition:transform .3s;z-index:9998;white-space:nowrap;}
+    #toast.show{transform:translateX(-50%) translateY(0);}
+
+    /* TOGGLE */
+    .toggle-wrap{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:#d4b87a;}
+    .toggle{width:2.4rem;height:1.3rem;background:rgba(255,255,255,.2);border-radius:50px;position:relative;cursor:pointer;border:none;transition:background .3s;}
+    .toggle::after{content:'';position:absolute;top:.15rem;right:.15rem;width:1rem;height:1rem;background:#f5e8c0;border-radius:50%;transition:transform .3s;}
+    [data-theme="dark"] .toggle{background:var(--gold);}
+    [data-theme="dark"] .toggle::after{transform:translateX(-1.1rem);}
+
+    @media(max-width:600px){header{padding:.9rem 1rem;}main{padding:1rem 1rem 4rem;}.share-bar{padding:.5rem 1rem;}}
+    @media print{
+      header,.tabs,.share-bar,.countdown-bar,.no-print,#toast,#setupOverlay{display:none!important;}
+      .tab-panel{display:block!important;}
+      body{background:#fff;color:#000;}
+      .card{box-shadow:none;border:1px solid #ccc;page-break-inside:avoid;}
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ══ SETUP OVERLAY ══ -->
+<div id="setupOverlay">
+  <div class="setup-box">
+    <h2>🔥 הגדרת Firebase — סנכרון ענן</h2>
+    <p style="font-size:.85rem;color:var(--text-muted);margin:.2rem 0 1rem">כרגע עובד במצב מקומי (localStorage). להפעלת סנכרון ענן:</p>
+    <div class="setup-step"><strong>שלב 1:</strong> <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> ← בחרו פרויקט ← Realtime Database ← Create Database</div>
+    <div class="setup-step"><strong>שלב 2:</strong> Realtime Database ← Rules ← הדביקו:
+      <span class="setup-code">{ "rules": { ".read": true, ".write": true } }</span>
+    </div>
+    <div class="setup-step"><strong>שלב 3:</strong> Project Settings ← Web App ← Add App ← העתיקו את ה-<code>firebaseConfig</code></div>
+    <div class="setup-step"><strong>שלב 4:</strong> פתחו את הקובץ בעורך טקסט, חפשו <code>YOUR_API_KEY</code> ומלאו את הערכים</div>
+    <div class="setup-note">💡 ללא הגדרה האפליקציה עובדת במצב מקומי בדפדפן זה בלבד</div>
+    <button class="btn btn-primary" onclick="document.getElementById('setupOverlay').classList.remove('show')">הבנתי ✓</button>
+  </div>
+</div>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="header-logo">
+    <span class="emoji">🍷</span>
+    <div class="header-title">
+      <h1>ניהול אירוח פסח ☁️</h1>
+      <p>משפחות · תפריט · קניות · חשבוניות · שיתוף</p>
+    </div>
+  </div>
+  <div class="header-actions no-print">
+    <div id="syncBadge" class="sync-badge local"><div class="sync-dot"></div><span id="syncText">מצב מקומי</span></div>
+    <div class="toggle-wrap">
+      <span>🌙</span><button class="toggle" id="themeToggle"></button><span>☀️</span>
+    </div>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,.12);color:#fdf3d0;border:1px solid rgba(255,255,255,.2)" id="printBtn">🖨 הדפסה</button>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,.12);color:#fdf3d0;border:1px solid rgba(255,255,255,.2)" id="exportCsvBtn">📊 CSV</button>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,.12);color:#fdf3d0;border:1px solid rgba(255,255,255,.2)" id="setupBtn">⚙️ Firebase</button>
+  </div>
+</header>
+
+<!-- ══ SHARE BAR ══ -->
+<div class="share-bar no-print">
+  <strong>🔗 קישור:</strong>
+  <input class="share-input" id="shareUrl" type="text" readonly value="—" />
+  <button class="btn btn-sm btn-ghost" id="copyUrlBtn">📋 העתק</button>
+  <button class="btn btn-sm btn-whatsapp" id="waShareBtn">💬 וואטסאפ</button>
+  <button class="btn btn-sm btn-ghost" id="newRoomBtn">🆕 חדר חדש</button>
+</div>
+
+<!-- ══ COUNTDOWN ══ -->
+<div class="countdown-bar" id="countdownBar">⏳ ...</div>
+
+<!-- ══ TABS ══ -->
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="families">👨‍👩‍👧 משפחות</button>
+  <button class="tab-btn" data-tab="menu">🍽 תפריט</button>
+  <button class="tab-btn" data-tab="checklist">🛒 קניות</button>
+  <button class="tab-btn" data-tab="expenses">🧾 הוצאות</button>
+  <button class="tab-btn" data-tab="summary">📊 סיכום</button>
+</nav>
+
+<main>
+  <!-- FAMILIES -->
+  <div class="tab-panel active" id="tab-families">
+    <div class="card">
+      <div class="card-title">➕ הוספת משפחה</div>
+      <div class="form-row">
+        <div class="form-group"><label>שם משפחה</label><input id="familyName" type="text" placeholder="למשל: כהן" style="min-width:130px"/></div>
+        <div class="form-group"><label>נוכחים</label><input id="familyCount" type="number" min="1" value="1"/></div>
+        <div class="form-group"><label>הערה</label><input id="familyNote" type="text" placeholder="אלרגיות, בקשות..." style="min-width:170px"/></div>
+        <button class="btn btn-primary no-print" id="addFamilyBtn" style="align-self:flex-end">הוסף ✨</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">👨‍👩‍👧 רשימת המשפחות</div>
+      <div class="table-wrap"><table><thead><tr><th>משפחה</th><th>נוכחים</th><th>הערה</th><th>עלות (₪)</th><th class="no-print">מחק</th></tr></thead><tbody id="familiesTbody"></tbody></table></div>
+      <div class="summary-row">
+        <div class="chip chip-wine">👥 נוכחים: <strong id="totalGuests">0</strong></div>
+        <div class="chip chip-gold">💰 לנוכח: <strong id="costPerGuest">0</strong> ₪</div>
+        <div class="chip chip-teal">🏠 משפחות: <strong id="totalFamilies">0</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENU -->
+  <div class="tab-panel" id="tab-menu">
+    <div class="card">
+      <div class="card-title">🍽 מה כל משפחה מכינה?</div>
+      <div id="menuFamilyList"><p style="color:var(--text-muted);text-align:center;padding:2rem 0">הוסיפו תחילה משפחות 👈</p></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 סיכום תפריט השולחן</div>
+      <div id="menuSummary"></div>
+    </div>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div class="tab-panel" id="tab-checklist">
+    <div class="card">
+      <div class="card-title">🛒 רשימת קניות לפסח</div>
+      <div class="progress-wrap"><div class="progress-bar" id="checklistBar" style="width:0%"></div></div>
+      <div id="checklistProgress" style="font-size:.8rem;color:var(--text-muted);margin-bottom:.75rem">0 / 0</div>
+      <div id="checklistContainer"></div>
+      <div class="form-row no-print" style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem">
+        <div class="form-group"><label>פריט חדש</label><input id="newItemName" type="text" placeholder="שם הפריט..."/></div>
+        <div class="form-group"><label>כמות</label><input id="newItemQty" type="text" placeholder="כמות..."/></div>
+        <button class="btn btn-primary no-print" id="addChecklistBtn" style="align-self:flex-end">הוסף</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPENSES -->
+  <div class="tab-panel" id="tab-expenses">
+    <div class="card">
+      <div class="card-title">➕ הוספת הוצאה</div>
+      <div class="form-row">
+        <div class="form-group"><label>תיאור</label><input id="expenseDesc" type="text" placeholder="סופר / קצב..." style="min-width:140px"/></div>
+        <div class="form-group"><label>סכום (₪)</label><input id="expenseAmount" type="number" min="0" step="0.01" placeholder="0.00"/></div>
+        <div class="form-group"><label>תאריך</label><input id="expenseDate" type="date"/></div>
+        <button class="btn btn-primary no-print" id="addExpenseBtn" style="align-self:flex-end">הוסף</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🧾 רשימת הוצאות</div>
+      <div class="table-wrap"><table><thead><tr><th>תיאור</th><th>תאריך</th><th>סכום (₪)</th><th class="no-print">מחק</th></tr></thead><tbody id="expensesTbody"></tbody></table></div>
+      <div class="summary-row">
+        <div class="chip chip-gold">💳 סה"כ: <strong id="totalExpenses">0.00</strong> ₪</div>
+        <div class="chip chip-wine">🧾 חשבוניות: <strong id="receiptsCount">0</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="tab-panel" id="tab-summary">
+    <div class="card">
+      <div class="card-title">📊 סיכום כלכלי</div>
+      <div id="summaryContent"><p style="color:var(--text-muted)">הזינו נתונים כדי לראות את הסיכום.</p></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📩 הודעות למשפחות (וואטסאפ)</div>
+      <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 .75rem">הודעה מוכנה לשליחה לכל משפחה — כולל הקישור המשותף</p>
+      <div id="familyMessages"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ══ FIREBASE SDK (module) ══ -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, onValue, remove }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ▼▼▼ הדביקו כאן את ה-firebaseConfig שלכם ▼▼▼
+  const firebaseConfig = {
+  apiKey: "AIzaSyANledWIJxvcp613YeLSeShka0WRfxluG8",
+  authDomain: "passover-6ce7a.firebaseapp.com",
+  databaseURL: "https://passover-6ce7a-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "passover-6ce7a",
+  storageBucket: "passover-6ce7a.firebasestorage.app",
+  messagingSenderId: "486202100991",
+  appId: "1:486202100991:web:9aaf2882ec67344366d0ca""
+
+  };
+  // ▲▲▲ סוף ה-Config ▲▲▲
+
+  const isConfigured = !firebaseConfig.apiKey.includes('YOUR_');
+
+  if (isConfigured) {
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db  = getDatabase(app);
+      window._fbReady = { db, ref, set, onValue, remove, isConfigured: true };
+    } catch(e) {
+      window._fbReady = { isConfigured: false, error: e.message };
+    }
+  } else {
+    window._fbReady = { isConfigured: false };
+  }
+
+  // Signal main script (fires after module runs)
+  document.dispatchEvent(new CustomEvent('fb-init', { detail: window._fbReady }));
+</script>
+
+<script>
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Toast ──
+let _toastTmr;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(_toastTmr);
+  _toastTmr = setTimeout(() => t.classList.remove('show'), 2700);
+}
+
+// ── Theme ──
+const savedTheme = localStorage.getItem('pesach_theme') || 'light';
+document.documentElement.setAttribute('data-theme', savedTheme);
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('pesach_theme', next);
+});
+
+// ── Countdown ──
+function updateCountdown() {
+  const pesach = new Date('2026-04-02T18:00:00');
+  const diff   = pesach - new Date();
+  const bar    = document.getElementById('countdownBar');
+  if (diff <= 0) { bar.textContent = '🎉 חג פסח שמח! מועדים לשמחה!'; return; }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  bar.innerHTML = `🕍 ט"ו בניסן — ליל הסדר בעוד <span>${d}</span> ימים, <span>${h}</span> שעות ו-<span>${m}</span> דקות`;
+}
+updateCountdown();
+setInterval(updateCountdown, 60000);
+
+// ── Tabs ──
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'summary') renderSummary();
+    if (btn.dataset.tab === 'menu')    renderMenuTab();
+  });
+});
+
+// ══════════════════════════════════════════
+//  STATE + STORAGE LAYER
+//  Works with either Firebase or localStorage
+// ══════════════════════════════════════════
+const LS_KEY = 'pesach_v3';
+
+const defaultChecklist = [
+  {name:"מצות",qty:"3–5 חבילות"},{name:"יין / מיץ ענבים",qty:"4–6 בקבוקים"},
+  {name:"בשר / עוף",qty:""},{name:"דגים",qty:""},{name:"ירקות לסלטים וחרוסת",qty:""},
+  {name:"כלים חד-פעמיים / מפות",qty:""},{name:"קינוחים",qty:""},{name:"הגדות",qty:""},
+];
+
+// In-memory state (object keys = IDs)
+let state = { families:{}, expenses:{}, checklist:{} };
+let _fbDB, _fbRef, _fbSet, _fbRemove, _fbOnValue, _ROOM;
+let _cloudMode = false;
+
+// ── localStorage helpers ──
+function lsSave() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){}
+}
+function lsLoad() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) state = JSON.parse(raw);
+    if (!Object.keys(state.checklist).length) {
+      defaultChecklist.forEach(item => { state.checklist[uid()] = {...item, done:false}; });
+      lsSave();
+    }
+  } catch(e) {
+    defaultChecklist.forEach(item => { state.checklist[uid()] = {...item, done:false}; });
+    lsSave();
+  }
+}
+
+function writeData(path, val) {
+  // path like "families/abc123" or "checklist/xyz/done"
+  if (_cloudMode) {
+    _fbSet(_fbRef(_fbDB, 'pesach/' + _ROOM + '/' + path), val);
+  } else {
+    // local write: drill into state object
+    const parts = path.split('/');
+    let obj = state;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (obj[parts[i]] === undefined) obj[parts[i]] = {};
+      obj = obj[parts[i]];
+    }
+    obj[parts[parts.length-1]] = val;
+    lsSave();
+    renderAll();
+  }
+}
+
+function deleteData(path) {
+  if (_cloudMode) {
+    _fbRemove(_fbRef(_fbDB, 'pesach/' + _ROOM + '/' + path));
+  } else {
+    const parts = path.split('/');
+    let obj = state;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!obj[parts[i]]) return;
+      obj = obj[parts[i]];
+    }
+    delete obj[parts[parts.length-1]];
+    lsSave();
+    renderAll();
+  }
+}
+
+function renderAll() {
+  renderFamilies();
+  renderExpenses();
+  renderChecklist();
+  const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+  if (activeTab === 'menu')    renderMenuTab();
+  if (activeTab === 'summary') renderSummary();
+}
+
+// ══════════════════════════════════════════
+//  ROOM / SHARE
+// ══════════════════════════════════════════
+function getOrCreateRoom() {
+  let id = location.hash.replace('#','');
+  if (!id || id.length < 5) {
+    id = Math.random().toString(36).slice(2,10).toUpperCase();
+    history.replaceState(null,'','#'+id);
+  }
+  return id;
+}
+
+function initShareUI(roomId) {
+  const url = location.href.split('#')[0] + '#' + roomId;
+  document.getElementById('shareUrl').value = url;
+
+  document.getElementById('copyUrlBtn').addEventListener('click', () => {
+    navigator.clipboard.writeText(url)
+      .then(()=>toast('✅ קישור הועתק!'))
+      .catch(()=>{
+        const inp = document.getElementById('shareUrl');
+        inp.select(); document.execCommand('copy'); toast('✅ קישור הועתק!');
+      });
+  });
+
+  document.getElementById('waShareBtn').addEventListener('click', () => {
+    const txt = encodeURIComponent('🍷 ניהול אירוח פסח — קישור לצפייה ועדכון משותף:\n' + url);
+    window.open('https://wa.me/?text=' + txt, '_blank');
+  });
+
+  document.getElementById('newRoomBtn').addEventListener('click', () => {
+    if (!confirm('ליצור חדר חדש? הנתונים הנוכחיים לא יועברו.')) return;
+    const newId = Math.random().toString(36).slice(2,10).toUpperCase();
+    location.href = location.href.split('#')[0] + '#' + newId;
+    location.reload();
+  });
+}
+
+function setSyncStatus(type, text) {
+  const el = document.getElementById('syncBadge');
+  el.className = 'sync-badge ' + type;
+  document.getElementById('syncText').textContent = text;
+}
+
+// ══════════════════════════════════════════
+//  FIREBASE INIT (called after fb-init event)
+// ══════════════════════════════════════════
+document.addEventListener('fb-init', (e) => {
+  const fb = e.detail;
+
+  if (!fb.isConfigured) {
+    // LOCAL MODE
+    document.getElementById('setupBtn').addEventListener('click', () => {
+      document.getElementById('setupOverlay').classList.add('show');
+    });
+    _ROOM = getOrCreateRoom();
+    initShareUI(_ROOM);
+    lsLoad();
+    renderAll();
+    setSyncStatus('local', '💾 מצב מקומי');
+    return;
+  }
+
+  // CLOUD MODE
+  _cloudMode = true;
+  _fbDB = fb.db;
+  _fbRef = fb.ref;
+  _fbSet = fb.set;
+  _fbRemove = fb.remove;
+  _fbOnValue = fb.onValue;
+  _ROOM = getOrCreateRoom();
+
+  initShareUI(_ROOM);
+  setSyncStatus('connecting', '🔄 מתחבר...');
+
+  const roomRef = _fbRef(_fbDB, 'pesach/' + _ROOM);
+
+  _fbOnValue(roomRef, (snapshot) => {
+    const data = snapshot.val() || {};
+
+    // Seed default checklist if room is fresh
+    if (!data.checklist) {
+      const defCl = {};
+      defaultChecklist.forEach(item => { defCl[uid()] = {...item, done:false}; });
+      _fbSet(_fbRef(_fbDB, 'pesach/' + _ROOM + '/checklist'), defCl);
+      return;
+    }
+
+    state.families  = data.families  || {};
+    state.expenses  = data.expenses  || {};
+    state.checklist = data.checklist || {};
+
+    renderAll();
+    setSyncStatus('live', '🟢 מסונכרן');
+
+  }, (err) => {
+    setSyncStatus('error', '❌ שגיאת חיבור');
+    // fallback to localStorage
+    _cloudMode = false;
+    lsLoad();
+    renderAll();
+    toast('⚠️ Firebase לא זמין — עובד מקומית');
+  });
+
+  document.getElementById('setupBtn').addEventListener('click', () => {
+    document.getElementById('setupOverlay').classList.add('show');
+  });
+});
+
+// ══════════════════════════════════════════
+//  FAMILIES
+// ══════════════════════════════════════════
+document.getElementById('addFamilyBtn').addEventListener('click', () => {
+  const name  = document.getElementById('familyName').value.trim();
+  const count = parseInt(document.getElementById('familyCount').value) || 0;
+  const note  = document.getElementById('familyNote').value.trim();
+  if (!name || count <= 0) { toast('⚠️ יש למלא שם ומספר נוכחים'); return; }
+  writeData('families/' + uid(), { name, count, note, menu:[] });
+  document.getElementById('familyName').value  = '';
+  document.getElementById('familyCount').value = 1;
+  document.getElementById('familyNote').value  = '';
+  toast('✅ משפחת ' + name + ' נוספה');
+});
+
+function renderFamilies() {
+  const tbody = document.getElementById('familiesTbody');
+  tbody.innerHTML = '';
+  const fams  = Object.entries(state.families);
+  const totalGuests = fams.reduce((s,[,f])=>s+(f.count||0),0);
+  const totalExp    = Object.values(state.expenses).reduce((s,e)=>s+(e.amount||0),0);
+  const cpp = totalGuests ? totalExp/totalGuests : 0;
+
+  fams.forEach(([id,f]) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${escHtml(f.name)}</strong></td>
+      <td>${f.count}</td>
+      <td style="color:var(--text-muted);font-size:.82rem">${escHtml(f.note||'—')}</td>
+      <td><strong>₪ ${(cpp*f.count).toFixed(2)}</strong></td>
+      <td class="no-print"><button class="btn-icon" data-del-family="${id}" title="מחק">🗑️</button></td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Event delegation for delete
+  tbody.querySelectorAll('[data-del-family]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!confirm('למחוק משפחה?')) return;
+      deleteData('families/' + btn.dataset.delFamily);
+      toast('🗑️ משפחה הוסרה');
+    });
+  });
+
+  document.getElementById('totalGuests').textContent   = totalGuests;
+  document.getElementById('costPerGuest').textContent  = cpp.toFixed(2);
+  document.getElementById('totalFamilies').textContent = fams.length;
+}
+
+// ══════════════════════════════════════════
+//  MENU
+// ══════════════════════════════════════════
+function getMenu(f) {
+  if (!f.menu) return [];
+  return Array.isArray(f.menu) ? f.menu : Object.values(f.menu);
+}
+
+function renderMenuTab() {
+  const container = document.getElementById('menuFamilyList');
+  const fams = Object.entries(state.families);
+  if (!fams.length) {
+    container.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem 0">הוסיפו תחילה משפחות 👈</p>';
+    renderMenuSummary(); return;
+  }
+  container.innerHTML = '';
+  fams.forEach(([id,f]) => {
+    const menu = getMenu(f);
+    const card = document.createElement('div');
+    card.className = 'family-card';
+    const tagsHtml = menu.length
+      ? menu.map((item,i) =>
+          `<span class="menu-tag">🍽 ${escHtml(item)}
+            <button class="menu-tag-del" data-fid="${id}" data-idx="${i}" title="הסר">✕</button>
+          </span>`).join('')
+      : '<span style="font-size:.8rem;color:var(--text-muted)">אין פריטים עדיין</span>';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.5rem">
+        <div>
+          <div class="family-name-badge">👨‍👩‍👧 משפחת ${escHtml(f.name)}</div>
+          <div class="family-meta">${f.count} נוכחים${f.note?' · '+escHtml(f.note):''}</div>
+        </div>
+      </div>
+      <div class="menu-tags" id="mtags-${id}">${tagsHtml}</div>
+      <div class="form-row no-print" style="margin:0;gap:.5rem">
+        <input type="text" class="menu-input" data-fid="${id}" placeholder="הוסף מנה / פריט..." style="flex:1;min-width:150px"/>
+        <button class="btn btn-sm btn-wine menu-add-btn" data-fid="${id}">הוסף ➕</button>
+      </div>`;
+    container.appendChild(card);
+  });
+
+  // menu add
+  container.querySelectorAll('.menu-add-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fid = btn.dataset.fid;
+      const inp = container.querySelector(`.menu-input[data-fid="${fid}"]`);
+      const val = inp.value.trim();
+      if (!val) return;
+      const f = state.families[fid];
+      if (!f) return;
+      const menu = [...getMenu(f), val];
+      writeData('families/' + fid + '/menu', menu);
+      inp.value = '';
+    });
+  });
+  container.querySelectorAll('.menu-input').forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key==='Enter') { inp.closest('.family-card').querySelector('.menu-add-btn').click(); }
+    });
+  });
+  // menu delete tags
+  container.querySelectorAll('.menu-tag-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fid = btn.dataset.fid;
+      const idx = parseInt(btn.dataset.idx);
+      const f   = state.families[fid];
+      if (!f) return;
+      const menu = getMenu(f).filter((_,i)=>i!==idx);
+      writeData('families/' + fid + '/menu', menu);
+    });
+  });
+
+  renderMenuSummary();
+}
+
+function renderMenuSummary() {
+  const el = document.getElementById('menuSummary');
+  const allItems = Object.values(state.families).flatMap(f =>
+    getMenu(f).map(m => ({ family: f.name, item: m }))
+  );
+  if (!allItems.length) {
+    el.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:1rem 0">אין פריטים עדיין</p>';
+    return;
+  }
+  el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>משפחה</th><th>מנה</th></tr></thead><tbody>'
+    + allItems.map(({family,item})=>`<tr><td>${escHtml(family)}</td><td>🍽 ${escHtml(item)}</td></tr>`).join('')
+    + '</tbody></table></div>';
+}
+
+// ══════════════════════════════════════════
+//  CHECKLIST
+// ══════════════════════════════════════════
+function renderChecklist() {
+  const container = document.getElementById('checklistContainer');
+  container.innerHTML = '';
+  const items = Object.entries(state.checklist);
+  const done  = items.filter(([,i])=>i.done).length;
+  const pct   = items.length ? Math.round(done/items.length*100) : 0;
+  document.getElementById('checklistBar').style.width = pct + '%';
+  document.getElementById('checklistProgress').textContent = `${done} / ${items.length} פריטים הושלמו (${pct}%)`;
+
+  items.forEach(([id, item]) => {
+    const div = document.createElement('div');
+    div.className = 'checklist-item' + (item.done ? ' done' : '');
+
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.checked = !!item.done;
+    chk.addEventListener('change', () => writeData('checklist/'+id+'/done', chk.checked));
+
+    const nameInp = document.createElement('input');
+    nameInp.className = 'cl-name';
+    nameInp.type = 'text';
+    nameInp.value = item.name || '';
+    if (item.done) nameInp.style.textDecoration = 'line-through';
+    nameInp.addEventListener('change', () => writeData('checklist/'+id+'/name', nameInp.value));
+
+    const qtyInp = document.createElement('input');
+    qtyInp.className = 'checklist-qty';
+    qtyInp.type = 'text';
+    qtyInp.value = item.qty || '';
+    qtyInp.placeholder = 'כמות';
+    qtyInp.addEventListener('change', () => writeData('checklist/'+id+'/qty', qtyInp.value));
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-icon no-print';
+    delBtn.textContent = '🗑️';
+    delBtn.addEventListener('click', () => deleteData('checklist/'+id));
+
+    div.append(chk, nameInp, qtyInp, delBtn);
+    container.appendChild(div);
+  });
+}
+
+document.getElementById('addChecklistBtn').addEventListener('click', () => {
+  const name = document.getElementById('newItemName').value.trim();
+  const qty  = document.getElementById('newItemQty').value.trim();
+  if (!name) { toast('⚠️ יש להזין שם פריט'); return; }
+  writeData('checklist/' + uid(), { name, qty, done:false });
+  document.getElementById('newItemName').value = '';
+  document.getElementById('newItemQty').value  = '';
+  toast('✅ פריט נוסף');
+});
+
+// ══════════════════════════════════════════
+//  EXPENSES
+// ══════════════════════════════════════════
+document.getElementById('addExpenseBtn').addEventListener('click', () => {
+  const desc   = document.getElementById('expenseDesc').value.trim();
+  const amount = parseFloat(document.getElementById('expenseAmount').value);
+  const date   = document.getElementById('expenseDate').value;
+  if (!desc || isNaN(amount) || amount <= 0) { toast('⚠️ יש למלא תיאור וסכום תקין'); return; }
+  writeData('expenses/' + uid(), { desc, amount, date: date||'' });
+  document.getElementById('expenseDesc').value   = '';
+  document.getElementById('expenseAmount').value = '';
+  document.getElementById('expenseDate').value   = '';
+  toast('✅ הוצאה ₪' + amount.toFixed(2) + ' נוספה');
+});
+
+function renderExpenses() {
+  const tbody = document.getElementById('expensesTbody');
+  tbody.innerHTML = '';
+  let total = 0;
+  Object.entries(state.expenses).forEach(([id,e]) => {
+    total += e.amount || 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escHtml(e.desc)}</td>
+      <td style="color:var(--text-muted)">${e.date||'—'}</td>
+      <td><strong>₪ ${(e.amount||0).toFixed(2)}</strong></td>
+      <td class="no-print"><button class="btn-icon" data-del-exp="${id}" title="מחק">🗑️</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('[data-del-exp]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      deleteData('expenses/' + btn.dataset.delExp);
+      toast('🗑️ הוצאה הוסרה');
+    });
+  });
+  document.getElementById('totalExpenses').textContent = total.toFixed(2);
+  document.getElementById('receiptsCount').textContent = Object.keys(state.expenses).length;
+}
+
+// ══════════════════════════════════════════
+//  SUMMARY
+// ══════════════════════════════════════════
+function renderSummary() {
+  const fams = Object.entries(state.families);
+  const totalGuests = fams.reduce((s,[,f])=>s+(f.count||0),0);
+  const totalExp    = Object.values(state.expenses).reduce((s,e)=>s+(e.amount||0),0);
+  const cpp = totalGuests ? totalExp/totalGuests : 0;
+
+  // Table
+  let html = `<div class="summary-row" style="margin-bottom:1.25rem">
+    <div class="chip chip-gold">💰 סה"כ: <strong>₪ ${totalExp.toFixed(2)}</strong></div>
+    <div class="chip chip-wine">👥 נוכחים: <strong>${totalGuests}</strong></div>
+    <div class="chip chip-teal">🏠 משפחות: <strong>${fams.length}</strong></div>
+    <div class="chip chip-gold">🧍 לנוכח: <strong>₪ ${cpp.toFixed(2)}</strong></div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>משפחה</th><th>נוכחים</th><th>תפריט</th><th>לתשלום (₪)</th></tr></thead><tbody>`;
+  fams.forEach(([,f]) => {
+    const menu = getMenu(f);
+    html += `<tr>
+      <td><strong>${escHtml(f.name)}</strong></td>
+      <td>${f.count}</td>
+      <td style="font-size:.82rem;color:var(--text-muted)">${menu.map(escHtml).join(', ')||'—'}</td>
+      <td><strong style="color:var(--gold)">₪ ${(cpp*f.count).toFixed(2)}</strong></td></tr>`;
+  });
+  html += '</tbody></table></div>';
+  document.getElementById('summaryContent').innerHTML = html;
+
+  // Messages — using DOM (safe from injection)
+  const msgContainer = document.getElementById('familyMessages');
+  msgContainer.innerHTML = '';
+  if (!fams.length) {
+    msgContainer.innerHTML = '<p style="color:var(--text-muted);font-size:.9rem">אין משפחות</p>';
+    return;
+  }
+  const shareUrl = document.getElementById('shareUrl').value;
+
+  fams.forEach(([,f]) => {
+    const famAmt  = (cpp * f.count).toFixed(2);
+    const menu    = getMenu(f);
+    const menuStr = menu.length ? '\n🍽 תפריט: ' + menu.join(', ') : '';
+    const msg     = `שלום משפחת ${f.name} 👋🍷\nחג פסח שמח!\n\n👥 נוכחים: ${f.count}\n💰 חלקכם: ₪${famAmt}${menuStr}\n\n🔗 קישור לעדכון משותף:\n${shareUrl}\n\nמועדים לשמחה! 🌿`;
+    const waLink  = 'https://wa.me/?text=' + encodeURIComponent(msg);
+
+    const box = document.createElement('div');
+    box.className = 'msg-box';
+
+    const header = document.createElement('div');
+    header.className = 'msg-box-header';
+    header.textContent = '👨‍👩‍👧 משפחת ' + f.name + ' — ₪' + famAmt;
+
+    const pre = document.createElement('pre');
+    pre.className = 'msg-pre';
+    pre.textContent = msg; // safe — textContent, no injection
+
+    const actions = document.createElement('div');
+    actions.className = 'msg-actions no-print';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'btn btn-sm btn-secondary';
+    copyBtn.textContent = '📋 העתק';
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(msg)
+        .then(()=>toast('✅ הועתק ללוח'))
+        .catch(()=>toast('⚠️ העתק ידני: סמן את הטקסט'));
+    });
+
+    const waBtn = document.createElement('a');
+    waBtn.href = waLink;
+    waBtn.target = '_blank';
+    waBtn.className = 'btn btn-sm btn-whatsapp';
+    waBtn.textContent = '💬 שלח בוואטסאפ';
+
+    actions.append(copyBtn, waBtn);
+    box.append(header, pre, actions);
+    msgContainer.appendChild(box);
+  });
+}
+
+// ══════════════════════════════════════════
+//  PRINT
+// ══════════════════════════════════════════
+document.getElementById('printBtn').addEventListener('click', () => {
+  // make sure summary is rendered before print
+  renderSummary();
+  setTimeout(() => window.print(), 150);
+});
+
+// ══════════════════════════════════════════
+//  CSV EXPORT
+// ══════════════════════════════════════════
+document.getElementById('exportCsvBtn').addEventListener('click', () => {
+  const fams = Object.entries(state.families);
+  const totalGuests = fams.reduce((s,[,f])=>s+(f.count||0),0);
+  const totalExp    = Object.values(state.expenses).reduce((s,e)=>s+(e.amount||0),0);
+  const cpp = totalGuests ? totalExp/totalGuests : 0;
+
+  const rows = [];
+  rows.push(['דוח אירוח פסח']);
+  rows.push([]);
+  rows.push(['משפחה','נוכחים','תפריט','סכום לתשלום']);
+  fams.forEach(([,f]) => {
+    const menu = getMenu(f);
+    rows.push([f.name, f.count, menu.join('; '), (cpp*f.count).toFixed(2)]);
+  });
+  rows.push([]);
+  rows.push(['חשבוניות','תאריך','סכום']);
+  Object.values(state.expenses).forEach(e => rows.push([e.desc, e.date||'', (e.amount||0).toFixed(2)]));
+  rows.push([]);
+  rows.push(['סך הוצאות', totalExp.toFixed(2)]);
+  rows.push(['סך נוכחים', totalGuests]);
+  rows.push(['עלות לנוכח', cpp.toFixed(2)]);
+
+  const csv = rows.map(r => r.map(cell => '"' + String(cell).replace(/"/g,'""') + '"').join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'pesach-' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('📊 קובץ CSV הורד בהצלחה');
+});
+</script>
+</body>
+</html>
